@@ -52,6 +52,7 @@ python3 .../t2c.py view out/bracket.glb -o out/bracket.html
 ├── DESIGN.md                 设计文档：为什么这样设计、决策记录、已知缺陷 K1–K13（215 行）
 ├── LICENSE                   MIT 原文，版权归 earthtojake/text-to-cad
 ├── README.md                 ← 本文件：总览与文件索引
+├── icon.png                  技能图标（深蓝底 + 蓝紫线框 L 型支架，1024×1024）
 ├── assets/                   three.js 0.160 打包产物（GLTFLoader / three.module.min.js）
 ├── scripts/                  执行层
 │   ├── t2c.py                 构建 / 导出 / 校验 / 投影 / 图纸 / FEA 编排（1813 行，8 个子命令）

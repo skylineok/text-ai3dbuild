@@ -1,6 +1,11 @@
 ---
 name: text-ai3dbuild
+version: 1.0.0
+display_name: 文本转 CAD
+display_name_en: Text to CAD
 description: 用自然语言生成可制造的三维 CAD 模型。封装 text-to-cad 开源项目（build123d + OpenCASCADE）的建模方法论，在本机把文字需求编译成参数化 Python 建模脚本，输出 STEP / STL / 3MF / GLB / DXF，并给出几何校验、隐线投影图、离线可旋转的浏览器 3D 查看页、带尺寸与标题栏的工程图纸 PDF，以及线性静力强度校核（应力/安全系数/位移）。当用户提出「画一个零件 / 建个模 / 出个支架、外壳、法兰、旋钮、治具 / 生成 STEP 文件 / 转成 STL 去 3D 打印 / 参数化改个尺寸 / 画 2D 切割图 DXF / 出张工程图纸或加工图 / 这个件能不能加工 / 这个件够不够结实、会不会断、能承受多大力」这类需求时使用。
+description_zh: 把自然语言需求编译成可制造的三维 CAD 模型，输出 STEP/STL/3MF/GLB/DXF，并附带几何校验、工程图纸与线性静力强度校核。
+description_en: Turn natural-language requests into manufacturable 3D CAD models, exporting STEP/STL/3MF/GLB/DXF with geometry checks, engineering drawings, and linear static strength analysis.
 agent_created: true
 ---
 

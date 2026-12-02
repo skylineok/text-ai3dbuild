@@ -1,0 +1,24 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 本地虚拟环境（安装到 ~/.workbuddy/tools/text-ai3dbuild/.venv，不进仓库）
+.venv/
+venv/
+
+# 生成物（STEP/STL/GLB/HTML/PDF/PNG 等，由 t2c.py 产出，不版本化）
+out/
+*.step
+*.stl
+*.3mf
+*.glb
+*.dxf
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.vscode/
+.idea/

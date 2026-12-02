@@ -26,7 +26,7 @@ from pathlib import Path
 # ---------------------------------------------------------------- 引导
 SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = Path(__file__).resolve().parent
-ASSETS_DIR = SCRIPTS_DIR / "assets"
+ASSETS_DIR = SKILL_DIR / "assets"
 VENV_PY = Path.home() / ".workbuddy/tools/text-ai3dbuild/.venv/bin/python"
 
 CMD = sys.argv[1] if len(sys.argv) > 1 else ""
@@ -843,7 +843,7 @@ def _three_inline_source():
     i = s.rfind("export{")
     if i < 0:
         _fail("three.js 资产里找不到 ESM 导出语句，无法内联成普通脚本",
-              "重跑 setup.sh 重新下载 scripts/assets/three.module.min.js")
+              "重跑 setup.sh 重新下载 assets/three.module.min.js")
     body = s[:i]
     tail = s[i + len("export{"):]
     tail = tail[:tail.rfind("}")]
@@ -869,7 +869,7 @@ def write_viewer(parts_mesh, out_html, out_name, meta):
     if not three_p.exists():
         html = ("<!DOCTYPE html><html><head><meta charset='utf-8'><title>%s</title></head>"
                 "<body style='font-family:sans-serif;background:#111;color:#ccc;padding:2em'>"
-                "<h2>three.js 资产缺失</h2><p>运行 setup.sh 补齐 scripts/assets/ 后重新生成查看器。</p>"
+                "<h2>three.js 资产缺失</h2><p>运行 setup.sh 补齐 assets/ 后重新生成查看器。</p>"
                 "<p>导出的 .glb / .step 文件本身是完整的，可用任何查看器打开。</p></body></html>"
                 % out_name)
         Path(out_html).write_text(html, encoding="utf-8")

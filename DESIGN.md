@@ -195,7 +195,7 @@ src/<model>.py ──► t2c.py fea   ──► netgen 网格 ──► CalculiX
 | scripts/t2c.py | ~1200 行 | 执行层全部逻辑（build/snapshot/view/convert/draw/faces + fea 编排） |
 | scripts/fea_worker.py | ~300 行 | FEA 工作进程：netgen 网格 → CalculiX → dat 解析 → 云图（不 import OCP，K8） |
 | scripts/setup.sh | — | 幂等装环境，认 PIP_INDEX_URL |
-| scripts/viewer_* / assets/ | — | three.js 0.160 打包产物 + HTML 模板（assets 内嵌 base64） |
+| assets/ | — | three.js 0.160 打包产物（内嵌 base64）；放根目录而非 scripts/ 下，满足 Skill 包两级目录约束 |
 | references/ | 742 行 / 5 份 | 建模配方、工艺检查、图纸、FEA、排错 |
 | examples/ | 10 个 / 1296 行 | 可跑样例，覆盖板件→抽壳→回转→装配→2D→薄壁护套→古建形制→齿轮传动→可调铰链→气动机构 + 曲面装饰层 |
 | .venv（技能外） | ~600 MB | ~/.workbuddy/tools/text-ai3dbuild/.venv |

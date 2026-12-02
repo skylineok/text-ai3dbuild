@@ -46,7 +46,7 @@ echo "[3/4] 安装依赖（首次约 400 MB，3–6 分钟）"
     echo "  警告：ngsolve/netgen 安装失败，fea 将不可用（不影响其余子命令）"
 
 echo "[4/4] 下载查看器资产（three.js，离线内嵌用）"
-ASSETS="$SKILL_DIR/scripts/assets"
+ASSETS="$SKILL_DIR/assets"
 mkdir -p "$ASSETS"
 _fetch() {  # url dest
     if [ ! -s "$2" ]; then

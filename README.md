@@ -52,11 +52,11 @@ python3 .../t2c.py view out/bracket.glb -o out/bracket.html
 ├── DESIGN.md                 设计文档：为什么这样设计、决策记录、已知缺陷 K1–K13（215 行）
 ├── LICENSE                   MIT 原文，版权归 earthtojake/text-to-cad
 ├── README.md                 ← 本文件：总览与文件索引
+├── assets/                   three.js 0.160 打包产物（GLTFLoader / three.module.min.js）
 ├── scripts/                  执行层
 │   ├── t2c.py                 构建 / 导出 / 校验 / 投影 / 图纸 / FEA 编排（1813 行，8 个子命令）
 │   ├── fea_worker.py          FEA 独立子进程：netgen 网格 → CalculiX → dat 解析 → 云图（295 行）
-│   ├── setup.sh               幂等装环境，认 PIP_INDEX_URL（68 行）
-│   └── assets/                three.js 0.160 打包产物（GLTFLoader / three.module.min.js）
+│   └── setup.sh               幂等装环境，认 PIP_INDEX_URL（68 行）
 ├── references/               知识层：建模配方与判读口径（5 份 / 296 行）
 │   ├── build123d-cookbook.md  建模配方 + 0.13 vs 0.9 版本差异表（读网上教程前必看）
 │   ├── manufacturing-checks.md 工艺规则（打印/CNC/钣金/注塑）与自检脚本写法
@@ -72,8 +72,9 @@ python3 .../t2c.py view out/bracket.glb -o out/bracket.html
 |---|---|
 | `t2c.py` | 全部执行逻辑：`doctor` / `build` / `snapshot` / `view` / `convert` / `draw` / `faces` / `fea`。不认识任何建模配方，只认 `PARAMS + build()` 契约。 |
 | `fea_worker.py` | 因 **OCP 与 netgen 自带 OpenCASCADE 同进程 import 会段错误（exit 139）** 而拆出的独立进程；主进程只导 STEP 与解析面引用，两边用 JSON CLI 通信。 |
-| `setup.sh` | 选 3.10–3.13 的 Python → 建 venv 于 `~/.workbuddy/tools/text-ai3dbuild/.venv` → 装 build123d / ezdxf / netgen 等依赖。 |
-| `assets/` | 查看器内联用的 three.js 模块产物，使 `.html` 单文件双击可用、运行时零依赖。 |
+| `setup.sh` | 选 3.10–3.13 的 Python → 建 venv 于 `~/.workbuddy/tools/text-ai3dbuild/.venv` → 装 build123d / ezdxf / netgen 等依赖，并从 unpkg 下载 JS 资产到 `assets/`。 |
+
+根目录的 `assets/` 放查看器内联用的 three.js 模块产物（`three.module.min.js` / `GLTFLoader.module.js`），由 `setup.sh` 下载、`t2c.py` 内联进 `.html`，使查看页单文件双击可用、运行时零依赖。放在根目录而非 `scripts/` 之下，是为了满足 Skill 包「根目录 / 二级目录 / 文件」两级结构约束。
 
 ### 3.2 参考资料 `references/`
 

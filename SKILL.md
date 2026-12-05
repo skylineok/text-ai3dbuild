@@ -20,7 +20,8 @@ agent_created: true
 |---|---|
 | 参数化实体零件、板金件、简单装配体（多零件 + 颜色 + 装配位置） | 自由曲面造型（人体、雕塑、有机曲面）——用 text-to-3d 出网格 |
 | STEP（AP242）/ STL / 3MF / GLB / DXF 导出 | PCB、机器人 URDF/MJCF、Blender 照片级渲染 |
-| 工程图纸 PDF：三视图 + 隐藏线 + 中心线 + 尺寸 + 孔标注 + 标题栏 | 剖视图、局部放大、辅助视图 |
+| 工程图纸 PDF：三视图 + 隐藏线 + 中心线 + 尺寸 + 孔标注 + 标题栏 | 局部放大、辅助视图（剖视用自带降级模板，见下） |
+| 剖视页 PDF：A-A 剖视 + 剖面线 + 标题栏（自带模板 `references/section-view-template.py`） | 精确剖面线裁剪、局部放大、辅助视图 |
 | 线性静力强度校核：应力、安全系数、位移、多零件粘接装配 | 振动、屈曲、疲劳、冲击、滑动接触、热 |
 | 布尔、圆角、倒角、抽壳、阵列、旋转、扫掠、放样 | 装配运动仿真、动画 |
 | 2D 轮廓（钣金展开、激光切割）出 DXF | 从照片/图片反推精确几何（需先人工给尺寸） |
@@ -36,14 +37,20 @@ agent_created: true
 python3 ~/.workbuddy/skills/text-ai3dbuild/scripts/t2c.py doctor
 ```
 
-- 返回 `{"ok": true, "build123d": ...}` → 直接进第 1 步。
-- 报 缺少 build123d 运行环境 → 装一次（约 3–6 分钟，首次约 400 MB）：
+- 返回 `{"ok": true, "build123d": ...}` → 直接进第 1 步。doctor 会报 `platform`（win32/posix）与 `venv` 实际路径。
+- 报 缺少 build123d 运行环境 → 装一次（约 3–6 分钟，首次约 400 MB），**按平台选入口**：
 
 ```bash
+# macOS / Linux
 bash ~/.workbuddy/skills/text-ai3dbuild/scripts/setup.sh
 ```
+```powershell
+# Windows（PowerShell；Windows venv 解释器在 Scripts/python.exe，不是 bin/python）
+powershell -File ~/.workbuddy/skills/text-ai3dbuild/scripts/setup.ps1
+```
 
-脚本幂等；网络慢时用镜像：`PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple bash .../setup.sh`。
+脚本幂等。网络慢时用镜像：`PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple bash .../setup.sh`（PowerShell 则先设 `$env:PIP_INDEX_URL`）。
+`setup.sh` 在 Git-Bash/MSYS 下会自动识别 win32 并改用 `Scripts/python.exe`；`t2c.py` 也按平台解析 venv，不会因路径写死而空转。
 
 ### 第 1 步：把需求变成参数表
 
@@ -134,6 +141,11 @@ python3 .../t2c.py draw src/part.py -o out/part.pdf --part-number BRK-001 --mate
 默认 A3、1:1、第三角投影，三视图 + 等轴测 + 总尺寸，`--holes auto` 自动标竖向通孔/盲孔。
 要标孔距、配合、基准就写图纸脚本（cad.eng_drawing 的 Sheet/View）——见 references/engineering-drawing.md。
 
+**用户要剖视图（A-A）时**：`draw` 不做剖视，但技能自带可跑的降级模板——
+复制 `references/section-view-template.py`，改 `SECTION_AXIS` / `SECTION_AT`，
+用 venv python 直接跑出剖视页 PDF（含剖面线、A-A 符号、完整标题栏，本机已验证）。
+三视图页用 `draw`、剖视页用模板，两页一起交付。见 references/engineering-drawing.md。
+
 ### 第 6 步（按需）：强度校核
 
 用户问「够不够结实 / 会不会断 / 能扛多大」时：
@@ -148,9 +160,18 @@ python3 .../t2c.py fea src/part.py --material al6061 \
 
 ### 第 7 步：交付
 
-用 present_files 打开 out/<名字>.html（可旋转的 3D 页），并按这个顺序说清：
+**先看用户限定了什么，再决定交付什么。用户限定优先于技能默认。**
+
+- 用户明确列了格式（如「只要 STEP、STL 和一个浏览器查看页」）→ `build` 就传
+  `--formats step,stl --no-snapshot`，只交付这三样；**不要多出 PNG/GLB/3MF/PDF**，
+  也不要在清单里提用户没要的文件（说了「不用看孔位图」就别出 snapshot）。
+- 用户没限定 → 按默认全给（step/stl/glb + 查看页 + snapshot），清单逐项说明用途。
+- 用户要图纸/剖视 → 按第 5 步出 PDF；要强度 → 按第 6 步出云图。按需叠加，不主动扩。
+
+呈现方式：用 present_files 打开用户要的文件（3D 查看页 / PDF / 云图）。
+回应按这个顺序说清：
 1. 做了什么、关键尺寸、体积/重量（按材料密度算）
-2. 生成了哪些文件、各自拿去干什么（STEP 给工厂 / STL 去打印 / PDF 是图纸 / stress.png 是云图）
+2. **只列用户实际要的文件**、各自拿去干什么（STEP 给工厂 / STL 去打印 / PDF 是图纸）
 3. 跑了哪些检查、结果如何；哪些检查没覆盖
 4. 所有假设（材料、配合等级、没给的尺寸）与偏离需求之处
 
@@ -161,7 +182,7 @@ python3 .../t2c.py fea src/part.py --material al6061 \
 | 命令 | 作用 |
 |---|---|
 | doctor | 环境与版本自检 |
-| build model.py [--out DIR] [--name N] [--formats step,stl,glb,3mf,dxf] [--set k=v] [--density 2700] [--view iso] [--no-snapshot] [--no-viewer] | 构建 + 导出 + 校验 + 出图 |
+| build model.py [--out DIR] [--name N] [--formats step,stl,glb,3mf,dxf] [--set k=v] [--density 2700] [--view iso] [--no-snapshot] [--no-viewer] | 构建 + 导出 + 校验 + 出图；默认 step,stl,glb + snapshot + 查看页，用户限定格式时按限定传参 |
 | snapshot model.py -o a.png [--view top] [--size 1600x1200] | 单张隐线投影图 |
 | view model.py\|part.glb -o a.html | 可旋转查看页（three.js 内联，单文件离线）：7 个视角按钮 + 线框 / 边线 / 网格 / 自动旋转 / 复位，快捷键 1-7、W/E/G、空格、R |
 | convert part.step part.stl | STEP → STL/3MF/GLB |
@@ -208,6 +229,7 @@ python3 .../t2c.py build src/part.py --tolerance 0.02 --angle 0.1
 11. **每改一次就重跑一次 build，读一遍报告。** 一个和意图矛盾的包围盒/零件数，是第一个要修的东西。
 12. **网格容差按模型尺度给，别用零件默认值。** 默认规则是"包围盒平均边长 × 0.25%"，上限 25 mm。500 mm 的零件算出 0.2 mm 没问题；8 万 mm 的建筑如果沿用 1 mm，三角面数破千万，导一个 GLB 要十几分钟。大件显式加 --tolerance 20。
 13. **共面的两个实体相减会留非流形内壁。** 刀具和工件有面贴面时（台阶顶面与平台顶面相切、压面环与台身共面），布尔结果是 valid=True 但网格不闭合。处理：刀具先 bd.offset(tool, 40) 外扩再减，或把外挑量写进 loft 剖面而不是另加一个环。
+14. **交付范围由用户限定，不由默认输出决定。** 用户说了「只要 STEP、STL、查看页」「不用看孔位图」这类限定 → `--formats` 按限定传、加 `--no-snapshot`，交付清单也只列这几样。默认 `step,stl,glb` + snapshot 是「没限定时的兜底」，不是必须全交；多给文件会被判为擅自扩范围。
 
 ## 常见需求的做法
 

@@ -27,9 +27,24 @@ from pathlib import Path
 SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = SKILL_DIR / "assets"
-VENV_PY = Path.home() / ".workbuddy/tools/text-ai3dbuild/.venv/bin/python"
+
+# 平台分支：POSIX venv 是 bin/python，Windows venv 是 Scripts/python.exe。
+# 写死任何一边都会在另一边让 exists() 为假，导致不重执行、用系统 Python 跑而失败。
+IS_WIN = os.name == "nt"
+VENV_DIR = Path.home() / ".workbuddy/tools/text-ai3dbuild/.venv"
+VENV_PY = VENV_DIR / ("Scripts/python.exe" if IS_WIN else "bin/python")
+VENV_PIP_HINT = ("~/.workbuddy/tools/text-ai3dbuild/.venv/Scripts/python.exe -m pip"
+                 if IS_WIN else
+                 "~/.workbuddy/tools/text-ai3dbuild/.venv/bin/pip")
 
 CMD = sys.argv[1] if len(sys.argv) > 1 else ""
+
+
+def _same_python(a, b):
+    """跨平台比较两个解释器路径：Windows 盘符不区分大小写。"""
+    pa = os.path.normcase(os.path.realpath(str(a)))
+    pb = os.path.normcase(os.path.realpath(str(b)))
+    return pa == pb
 
 
 def _fail(msg, hint=None):
@@ -45,16 +60,17 @@ def _reexec_in_venv():
         return
     except ImportError:
         pass
-    if VENV_PY.exists() and os.path.realpath(sys.executable) != os.path.realpath(VENV_PY):
+    if VENV_PY.exists() and not _same_python(sys.executable, VENV_PY):
         os.execv(str(VENV_PY), [str(VENV_PY), str(Path(__file__).resolve())] + sys.argv[1:])
     _fail("缺少 build123d 运行环境",
-          "运行 bash ~/.workbuddy/skills/text-ai3dbuild/scripts/setup.sh 安装（幂等，约 400 MB）")
+          ("Windows: powershell -File ~/.workbuddy/skills/text-ai3dbuild/scripts/setup.ps1；"
+           "POSIX: bash ~/.workbuddy/skills/text-ai3dbuild/scripts/setup.sh（幂等，约 400 MB）"))
 
 
 if CMD == "doctor":
     # doctor 检查的是技能 venv（若存在）：切进去再查，避免把系统 Python 的
     # 环境误报成技能环境
-    if VENV_PY.exists() and os.path.realpath(sys.executable) != os.path.realpath(VENV_PY):
+    if VENV_PY.exists() and not _same_python(sys.executable, VENV_PY):
         os.execv(str(VENV_PY), [str(VENV_PY), str(Path(__file__).resolve())] + sys.argv[1:])
 else:
     _reexec_in_venv()
@@ -1265,7 +1281,18 @@ FEA_MATERIALS = {
 
 
 def _find_ccx():
-    for cand in ("ccx", "ccx_2.23", "ccx_2.22", "ccx_2.21"):
+    # Windows 下 which('ccx') 会自动补 .exe；再显式加常见安装目录做兜底
+    cands = ["ccx", "ccx_2.23", "ccx_2.22", "ccx_2.21"]
+    if IS_WIN:
+        cands += ["ccx.exe", "ccx_2.23.exe"]
+        for base in (Path.home() / "calculix" / "bin",
+                     Path.home() / "AppData" / "Local" / "calculix" / "bin",
+                     Path(os.environ.get("CONDA_PREFIX", "")) / "Library" / "bin"):
+            for name in cands[:4]:
+                exe = base / (name + ".exe")
+                if exe.exists():
+                    return str(exe)
+    for cand in cands:
         p = shutil.which(cand)
         if p:
             return p
@@ -1317,11 +1344,13 @@ def run_fea(parts, out_dir, fix_ref, load_ref, material_key="al6061",
         importlib.metadata.version("ngsolve")
     except Exception:
         _fail("未找到 netgen（网格引擎）",
-              "在技能 venv 里执行: ~/.workbuddy/tools/text-ai3dbuild/.venv/bin/pip install ngsolve")
+              f"在技能 venv 里执行: {VENV_PIP_HINT} install ngsolve")
     if _find_ccx() is None:
         _fail("未找到 CalculiX 求解器（ccx）",
-              "macOS: brew install calculix；Linux: apt install calculix-ccx。"
-              "没有求解器无法做线性静力校核——本技能不会用假数据替代。")
+              ("macOS: brew install calculix；Linux: apt install calculix-ccx；"
+               "Windows: conda install -c conda-forge calculix（然后 conda activate 让 ccx.exe 进 PATH），"
+               "或下载 CalculiX Windows 二进制把 bin/ 加入 PATH。"
+               "没有求解器无法做线性静力校核——本技能不会用假数据替代。"))
 
     # 先剥载荷的力后缀 "ref:Fx,Fy,Fz"（N，作用在整面，按节点均分——初筛口径）
     m = re.match(r"^(.*):\s*([-\d.eE+,\s]+)$", load_ref)
@@ -1412,11 +1441,13 @@ def cmd_doctor(args):
     assets_ok = (ASSETS_DIR / "three.module.min.js").exists()
     info["viewer_assets"] = assets_ok
     if not assets_ok:
-        missing.append("three.js 资产（重跑 setup.sh）")
+        missing.append("three.js 资产（重跑 setup 脚本）")
     info["ok"] = info["build123d"] is not None
+    info["platform"] = "win32" if IS_WIN else "posix"
     if missing:
         info["missing"] = missing
-        info["hint"] = "运行 bash ~/.workbuddy/skills/text-ai3dbuild/scripts/setup.sh"
+        info["hint"] = ("Windows: powershell -File ~/.workbuddy/skills/text-ai3dbuild/scripts/setup.ps1；"
+                        "POSIX: bash ~/.workbuddy/skills/text-ai3dbuild/scripts/setup.sh")
     out_json(info)
 
 

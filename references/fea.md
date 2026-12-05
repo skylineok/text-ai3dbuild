@@ -13,6 +13,18 @@ python3 ~/.workbuddy/skills/text-ai3dbuild/scripts/t2c.py fea src/part.py \
 依赖：netgen（venv 内随 ngsolve 安装）+ CalculiX 二进制（ccx）。
 任一缺失时 fea 会结构化报错并给安装指引，不会用假数据替代。
 
+### 求解器安装（按平台）
+
+| 平台 | 安装 | 备注 |
+|---|---|---|
+| macOS | `brew install calculix` | — |
+| Linux | `sudo apt install calculix-ccx` | — |
+| Windows | `conda install -c conda-forge calculix`，然后 `conda activate` 让 `ccx.exe` 进 PATH | 推荐 conda-forge 预编译包；或下载 CalculiX Windows 二进制，把 `bin/` 加入 PATH |
+
+Windows 下 netgen 仍由技能 venv 的 ngsolve 提供，安装走 `setup.ps1`（venv 解释器是 `Scripts/python.exe`）。
+`t2c.py` 的 `_find_ccx()` 会额外扫描 `~/calculix/bin`、`~/AppData/Local/calculix/bin`、
+`%CONDA_PREFIX%/Library/bin` 兜底。找不到时 fea 直接结构化报错，**不要用假应力/假位移替代**。
+
 ## 前置链路
 
 1. 模型（.py 或 .step）→ 临时 STEP → netgen 二阶四面体（C3D10，maxh ≈ 对角线/20）。
